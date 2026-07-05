@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — AI Career Compass</title>
+  <meta name="description" content="Create your free AI Career Compass account to begin your career assessment.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body class="auth-page">
+
+  <div class="auth-container">
+    <!-- Brand Side -->
+    <div class="auth-brand">
+      <div class="brand-content">
+        <div class="brand-logo">🧭</div>
+        <h1 class="brand-name">Career<span class="brand-accent">Compass</span></h1>
+        <p class="brand-tagline">Evidence-based career guidance built for students who want more than guesswork.</p>
+        <ul class="brand-features">
+          <li>✅ Free 5-stage assessment</li>
+          <li>📈 Skill gap analysis for each career</li>
+          <li>🤖 AI-generated career narratives</li>
+          <li>🗺️ Personalized multi-year roadmaps</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Register Form -->
+    <div class="auth-form-side">
+      <div class="auth-card">
+        <h2 class="auth-title">Create your account</h2>
+        <p class="auth-subtitle">Free forever. No credit card required.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }}" role="alert" style="margin-bottom:1rem;">
+          {{ msg }}
+          <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="username">Username</label>
+            <input type="text" class="form-control" id="username" name="username" required
+                   placeholder="Choose a username (min. 3 chars)"
+                   value="{{ username or '' }}" autocomplete="username">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="email">Email Address</label>
+            <input type="email" class="form-control" id="email" name="email" required
+                   placeholder="your@email.com"
+                   value="{{ email or '' }}" autocomplete="email">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <div class="password-wrap">
+              <input type="password" class="form-control" id="password" name="password" required
+                     placeholder="Min. 8 characters" autocomplete="new-password">
+              <button type="button" class="password-toggle" onclick="togglePassword('password')">👁</button>
+            </div>
+            <span class="form-help">At least 8 characters</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="confirm_password">Confirm Password</label>
+            <div class="password-wrap">
+              <input type="password" class="form-control" id="confirm_password" name="confirm_password" required
+                     placeholder="Repeat your password" autocomplete="new-password">
+              <button type="button" class="password-toggle" onclick="togglePassword('confirm_password')">👁</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg w-full">Create Account →</button>
+        </form>
+
+        <p class="auth-switch">
+          Already have an account? <a href="{{ url_for('auth.login') }}">Sign in →</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  function togglePassword(id) {
+    const input = document.getElementById(id);
+    input.type = input.type === 'password' ? 'text' : 'password';
+  }
+  </script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Stage {{ stage_num }}: {{ stage.title }} — Career Compass{% endblock %}
+
+{% block content %}
+<div class="assessment-wrapper">
+
+  <div class="stage-indicator-bar">
+    {% for i in range(1, stage_count + 1) %}
+    <div class="stage-dot-wrap">
+      <div class="stage-dot {% if i < stage_num %}completed{% elif i == stage_num %}active{% else %}upcoming{% endif %}">
+        {% if i < stage_num %}✓{% else %}{{ i }}{% endif %}
+      </div>
+      {% if i < stage_count %}<div class="stage-connector {% if i < stage_num %}done{% endif %}"></div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="assessment-header">
+    <div class="stage-badge">Stage {{ stage_num }} of {{ stage_count }}</div>
+    <h1>{{ stage.title }}</h1>
+    <p class="text-secondary">{{ stage.subtitle }}</p>
+  </div>
+
+  <form method="POST" id="assessmentForm" class="assessment-form" novalidate>
+    <div class="card">
+      <div class="card-body">
+        <p class="likert-legend">
+          <span class="legend-item"><span class="legend-dot low"></span> 1 = Strongly Disagree</span>
+          <span class="legend-item"><span class="legend-dot mid"></span> 3 = Neutral</span>
+          <span class="legend-item"><span class="legend-dot high"></span> 5 = Strongly Agree</span>
+        </p>
+
+        {% for stmt in stage.statements %}
+        <div class="likert-row">
+          <div class="likert-domain">
+            <div class="domain-label">{{ stmt.text }}</div>
+          </div>
+          <div class="likert-scale" data-field="{{ stmt.key }}">
+            {% for val in range(1, 6) %}
+            <label class="likert-option {% if prefill.get(stmt.key, 3) == val %}selected{% endif %}">
+              <input type="radio" name="{{ stmt.key }}" value="{{ val }}"
+                     {% if prefill.get(stmt.key, 3) == val %}checked{% endif %} required>
+              <span class="likert-num">{{ val }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('assessment.stage', stage_num=stage_num - 1) }}" class="btn btn-ghost">← Back</a>
+      <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+        Continue to Skill Assessment →
+      </button>
+    </div>
+  </form>
+</div>
+
+<style>
+.likert-legend { display: flex; gap: 1.5rem; margin-bottom: 1.5rem; font-size: 0.85rem; color: var(--text-secondary); flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 0.4rem; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.legend-dot.low { background: var(--danger); }
+.legend-dot.mid { background: var(--border); }
+.legend-dot.high { background: var(--success); }
+.likert-row { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0; border-bottom: 1px solid var(--border); gap: 1rem; }
+.likert-row:last-child { border-bottom: none; }
+.likert-domain { flex: 1; }
+.domain-label { font-weight: 500; color: var(--text-primary); line-height: 1.4; }
+.likert-scale { display: flex; gap: 0.5rem; flex-shrink: 0; }
+.likert-option { cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.likert-option input { position: absolute; opacity: 0; pointer-events: none; }
+.likert-num { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center;
+              border: 2px solid var(--border); border-radius: 8px; font-weight: 700; font-size: 0.95rem;
+              color: var(--text-secondary); transition: all 0.15s; cursor: pointer; }
+.likert-option:hover .likert-num { border-color: var(--primary); color: var(--primary); background: rgba(99,102,241,0.1); }
+.likert-option.selected .likert-num { background: var(--primary); border-color: var(--primary); color: white; }
+.form-actions { display: flex; justify-content: space-between; margin-top: 1.5rem; }
+@media (max-width: 640px) { .likert-row { flex-direction: column; align-items: flex-start; } }
+</style>
+
+<script>
+document.querySelectorAll('.likert-scale').forEach(scale => {
+  const options = scale.querySelectorAll('.likert-option');
+  options.forEach(opt => {
+    opt.addEventListener('click', () => {
+      options.forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      opt.querySelector('input').checked = true;
+    });
+  });
+});
+</script>
+{% endblock %}

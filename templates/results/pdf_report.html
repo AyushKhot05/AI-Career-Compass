@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Career Compass Report</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body class="print-page">
+  <main class="print-report">
+    <div class="print-actions">
+      <a href="{{ url_for('results.recommendations', assessment_id=assessment_id) }}" class="btn btn-ghost">Back</a>
+      <button type="button" class="btn btn-primary" onclick="window.print()">Save as PDF</button>
+    </div>
+
+    <header class="print-header">
+      <p class="report-kicker">AI Career Compass v2.0</p>
+      <h1>Career Recommendation Report</h1>
+      <p>Deterministic compatibility scoring based on your interests, skills, work style, and goals.</p>
+    </header>
+
+    {% if results %}
+    {% set top = results[0] %}
+    <section class="print-section print-highlight">
+      <div>
+        <p class="report-kicker">Top Match</p>
+        <h2>{{ top.title }}</h2>
+        <p>{{ top.description }}</p>
+      </div>
+      <div class="print-score">{{ top.compatibility_score|int }}%</div>
+    </section>
+    {% endif %}
+
+    <section class="print-section">
+      <h2>Recommended Careers</h2>
+      {% for career in results %}
+      <article class="print-career">
+        <div class="print-career-head">
+          <div>
+            <h3>#{{ career.rank }} {{ career.title }}</h3>
+            <p>{{ career.category }} | {{ career.growth_rate }} growth | {{ career.difficulty }} difficulty</p>
+          </div>
+          <strong>{{ career.compatibility_score|int }}%</strong>
+        </div>
+        <p><strong>Strengths:</strong> {{ (career.strengths or [])[:3]|join(', ') or 'No specific strengths identified.' }}</p>
+        <p><strong>Skill gaps:</strong>
+          {% if career.skill_gaps and career.skill_gaps.skill_gaps %}
+            {% for gap in career.skill_gaps.skill_gaps[:3] %}{{ gap.skill }}{% if not loop.last %}, {% endif %}{% endfor %}
+          {% else %}
+            No major gaps identified.
+          {% endif %}
+        </p>
+      </article>
+      {% endfor %}
+    </section>
+  </main>
+</body>
+</html>

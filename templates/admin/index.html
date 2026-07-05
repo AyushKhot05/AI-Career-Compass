@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Admin Analytics - Career Compass{% endblock %}
+{% block page_title %}Admin Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Admin Analytics</h1>
+    <p class="text-secondary">Platform activity, assessment completion, and career match trends.</p>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card"><div class="stat-value">{{ totals.users }}</div><div class="stat-label">Users</div></div>
+  <div class="stat-card"><div class="stat-value">{{ totals.assessments }}</div><div class="stat-label">Assessments</div></div>
+  <div class="stat-card"><div class="stat-value">{{ totals.completed }}</div><div class="stat-label">Completed</div></div>
+  <div class="stat-card"><div class="stat-value">{{ totals.careers }}</div><div class="stat-label">Careers</div></div>
+</div>
+
+<div class="dashboard-cols">
+  <div class="card">
+    <div class="card-header"><h3>Assessment Status</h3></div>
+    <div class="card-body">
+      {% for row in assessment_counts %}
+      <div class="metric-row">
+        <span>{{ row.status|title }}</span>
+        <strong>{{ row.count }}</strong>
+      </div>
+      {% else %}
+      <p class="text-muted">No assessments yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Top Matched Careers</h3></div>
+    <div class="card-body p-0">
+      <table class="data-table">
+        <thead><tr><th>Career</th><th>Matches</th><th>Avg.</th></tr></thead>
+        <tbody>
+          {% for career in top_careers %}
+          <tr>
+            <td>{{ career.title }}<br><span class="text-muted">{{ career.category }}</span></td>
+            <td>{{ career.matches }}</td>
+            <td>{{ career.avg_score or 0 }}%</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3">No recommendations generated yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-header"><h3>Recent Assessments</h3></div>
+  <div class="card-body p-0">
+    <table class="data-table">
+      <thead><tr><th>User</th><th>Status</th><th>Started</th><th>Recommendations</th></tr></thead>
+      <tbody>
+        {% for assessment in recent_assessments %}
+        <tr>
+          <td>{{ assessment.username }}</td>
+          <td><span class="badge badge-{{ 'success' if assessment.status == 'completed' else 'warning' }}">{{ assessment.status|title }}</span></td>
+          <td>{{ (assessment.started_at|string)[:16] if assessment.started_at else '-' }}</td>
+          <td>{{ assessment.recommendation_count }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">No assessments yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

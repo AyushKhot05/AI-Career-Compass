@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}AI Career Compass{% endblock %}</title>
+  <meta name="description" content="AI-powered career guidance and planning platform for students">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body class="{% block body_class %}app-layout{% endblock %}">
+
+{% if self.body_class() == 'auth-layout' or 'auth-layout' in self.body_class() %}
+  <!-- Auth-only layout: no sidebar -->
+  {% block auth_content %}{% endblock %}
+
+{% else %}
+  <!-- App layout: sidebar + main content -->
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon">🧭</span>
+      <span class="logo-text">Career<strong>Compass</strong></span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('dashboard.index') }}"
+         class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <a href="{{ url_for('assessment.start') }}"
+         class="nav-link {% if 'assessment' in (request.endpoint or '') %}active{% endif %}">
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">New Assessment</span>
+      </a>
+      <a href="{{ url_for('dashboard.explore_careers') }}"
+         class="nav-link {% if request.endpoint == 'dashboard.explore_careers' %}active{% endif %}">
+        <span class="nav-icon">🔍</span>
+        <span class="nav-label">Explore Careers</span>
+      </a>
+      {% if session.is_admin %}
+      <a href="{{ url_for('admin.index') }}"
+         class="nav-link {% if request.endpoint == 'admin.index' %}active{% endif %}">
+        <span class="nav-icon">A</span>
+        <span class="nav-label">Admin</span>
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar">{{ session.username[0]|upper if session.username else '?' }}</div>
+        <div class="user-info">
+          <div class="user-name">{{ session.username }}</div>
+          <div class="user-role text-muted">Student</div>
+        </div>
+      </div>
+      <a href="{{ url_for('auth.logout') }}" class="nav-link nav-logout">
+        <span class="nav-icon">🚪</span>
+        <span class="nav-label">Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main content area -->
+  <main class="main-content">
+    <!-- Top bar -->
+    <div class="topbar">
+      <button class="sidebar-toggle" id="sidebarToggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+        ☰
+      </button>
+      <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+      <div class="topbar-right">
+        {% if session.username %}
+        <span class="topbar-user">{{ session.username }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-container" id="flashContainer">
+      {% for category, message in messages %}
+      <div class="alert alert-{{ category }} fade-in" role="alert">
+        {{ message }}
+        <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- Page content -->
+    <div class="page-content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

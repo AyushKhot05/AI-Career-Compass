@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Career Compass{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>👋 Welcome, {{ session.username }}!</h1>
+    <p class="text-secondary">Your career intelligence dashboard</p>
+  </div>
+  <a href="{{ url_for('assessment.start') }}" class="btn btn-primary">+ New Assessment</a>
+</div>
+
+<!-- Quick Stats -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-icon">📋</div>
+    <div class="stat-value">{{ assessments|length }}</div>
+    <div class="stat-label">Assessments Taken</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">✅</div>
+    <div class="stat-value">{{ assessments|selectattr('status', 'equalto', 'completed')|list|length }}</div>
+    <div class="stat-label">Completed</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">🔖</div>
+    <div class="stat-value">{{ saved_careers|length }}</div>
+    <div class="stat-label">Saved Careers</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">🎯</div>
+    <div class="stat-value">{% if latest_recs %}{{ latest_recs[0].compatibility_score|int }}%{% else %}–{% endif %}</div>
+    <div class="stat-label">Best Match Score</div>
+  </div>
+</div>
+
+<!-- Latest Recommendations -->
+{% if latest_recs and latest_assessment %}
+<div class="section-header">
+  <h2>Latest Career Recommendations</h2>
+  <a href="{{ url_for('results.recommendations', assessment_id=latest_assessment.id) }}" class="btn btn-ghost btn-sm">View Full Report →</a>
+</div>
+<div class="rec-grid">
+  {% for r in latest_recs %}
+  <div class="rec-mini-card">
+    <div class="rec-mini-rank">#{{ r.rank }}</div>
+    <div class="rec-mini-title">{{ r.title }}</div>
+    <div class="rec-mini-cat">{{ r.category }}</div>
+    <div class="rec-mini-score">
+      <div class="mini-bar-wrap">
+        <div class="mini-bar-fill" style="width:{{ r.compatibility_score|int }}%"></div>
+      </div>
+      <span class="mini-score-num">{{ r.compatibility_score|int }}%</span>
+    </div>
+    <span class="badge badge-{{ 'success' if r.growth_rate == 'Very High' else 'info' }}">{{ r.growth_rate }} Growth</span>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">🧭</div>
+  <h3>No assessments yet</h3>
+  <p class="text-secondary">Take your first assessment to discover which career paths align with your skills and interests.</p>
+  <a href="{{ url_for('assessment.start') }}" class="btn btn-primary">Start Career Assessment →</a>
+</div>
+{% endif %}
+
+<!-- Skills Radar (from latest assessment) -->
+{% if skills %}
+<div class="dashboard-cols">
+  <div class="card">
+    <div class="card-header"><h3>Your Skill Profile</h3></div>
+    <div class="card-body chart-body">
+      <canvas id="dashSkillChart" width="300" height="300"></canvas>
+    </div>
+  </div>
+
+  <!-- Assessment History -->
+  <div class="card">
+    <div class="card-header"><h3>Assessment History</h3></div>
+    <div class="card-body p-0">
+      {% if assessments %}
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Status</th><th>Matches</th><th></th></tr></thead>
+        <tbody>
+          {% for a in assessments[:5] %}
+          <tr>
+            <td>{{ (a.started_at|string)[:10] if a.started_at else '–' }}</td>
+            <td>
+              <span class="badge badge-{{ 'success' if a.status == 'completed' else 'warning' }}">
+                {{ a.status|title }}
+              </span>
+            </td>
+            <td>{{ a.rec_count }}</td>
+            <td>
+              {% if a.status == 'completed' %}
+              <a href="{{ url_for('results.recommendations', assessment_id=a.id) }}" class="btn btn-ghost btn-sm">View</a>
+              {% else %}
+              <a href="{{ url_for('assessment.resume', assessment_id=a.id) }}" class="btn btn-primary btn-sm">Continue</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="text-muted" style="padding:1rem;">No assessments yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Saved Careers -->
+{% if saved_careers %}
+<div class="section-header mt-3">
+  <h2>🔖 Saved Careers</h2>
+  <a href="{{ url_for('dashboard.explore_careers') }}" class="btn btn-ghost btn-sm">Explore More →</a>
+</div>
+<div class="saved-grid">
+  {% for c in saved_careers %}
+  <div class="saved-card">
+    <div class="saved-title">{{ c.title }}</div>
+    <div class="saved-cat text-muted">{{ c.category }}</div>
+    <div class="saved-salary">₹{{ '{:.1f}'.format(c.avg_salary_inr / 100000) }}L/yr</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<style>
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; }
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.section-header h2 { margin: 0; }
+.rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.rec-mini-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem;
+                 transition: border-color 0.2s; display: flex; flex-direction: column; gap: 0.5rem; }
+.rec-mini-card:hover { border-color: var(--primary); }
+.rec-mini-rank { font-size: 0.75rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; }
+.rec-mini-title { font-weight: 700; color: var(--text-primary); font-size: 1rem; }
+.rec-mini-cat { font-size: 0.8rem; color: var(--text-muted); }
+.rec-mini-score { display: flex; align-items: center; gap: 0.5rem; }
+.mini-bar-wrap { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.mini-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 3px; }
+.mini-score-num { font-weight: 700; font-size: 0.85rem; color: var(--primary); white-space: nowrap; }
+.empty-state { text-align: center; padding: 4rem 2rem; border: 2px dashed var(--border); border-radius: 16px; margin-bottom: 2rem; }
+.empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+.empty-state h3 { margin: 0 0 0.5rem; }
+.dashboard-cols { display: grid; grid-template-columns: 350px 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+.chart-body { display: flex; justify-content: center; }
+.p-0 { padding: 0; }
+.mt-3 { margin-top: 2rem; }
+.saved-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.saved-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+.saved-title { font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem; }
+.saved-cat { font-size: 0.8rem; margin-bottom: 0.3rem; }
+.saved-salary { font-size: 0.85rem; color: var(--success); font-weight: 600; }
+@media (max-width: 768px) {
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .dashboard-cols { grid-template-columns: 1fr; }
+}
+</style>
+
+<script>
+{% if skills %}
+const dashSkills = {{ skills|tojson }};
+const topKeys = Object.keys(dashSkills).slice(0, 8);
+const topVals = topKeys.map(k => dashSkills[k]);
+new Chart(document.getElementById('dashSkillChart'), {
+  type: 'radar',
+  data: {
+    labels: topKeys.map(l => l.replace(/_/g, ' ')),
+    datasets: [{
+      label: 'Skills',
+      data: topVals,
+      backgroundColor: 'rgba(6,182,212,0.2)',
+      borderColor: '#06b6d4',
+      pointBackgroundColor: '#06b6d4',
+      pointRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: { r: { min: 0, max: 3, ticks: { color: '#64748b', stepSize: 1 }, grid: { color: '#334155' }, pointLabels: { color: '#94a3b8', font: { size: 10 } } } },
+    plugins: { legend: { display: false } }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

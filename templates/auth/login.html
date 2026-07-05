@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — AI Career Compass</title>
+  <meta name="description" content="Sign in to your AI Career Compass account.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body class="auth-page">
+
+  <div class="auth-container">
+    <!-- Brand Side -->
+    <div class="auth-brand">
+      <div class="brand-content">
+        <div class="brand-logo">🧭</div>
+        <h1 class="brand-name">Career<span class="brand-accent">Compass</span></h1>
+        <p class="brand-tagline">Your intelligent career guidance platform. Discover paths that align with your skills, interests, and goals.</p>
+        <ul class="brand-features">
+          <li>🎯 5-stage comprehensive career assessment</li>
+          <li>📊 Multi-dimensional compatibility scoring</li>
+          <li>🗺️ Personalized 4-year learning roadmap</li>
+          <li>🔍 25+ career paths with skill gap analysis</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Login Form -->
+    <div class="auth-form-side">
+      <div class="auth-card">
+        <h2 class="auth-title">Welcome back</h2>
+        <p class="auth-subtitle">Sign in to your account</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }}" role="alert" style="margin-bottom:1rem;">
+          {{ msg }}
+          <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="username">Username or Email</label>
+            <input type="text" class="form-control" id="username" name="username" required
+                   placeholder="Enter your username or email" autocomplete="username">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <div class="password-wrap">
+              <input type="password" class="form-control" id="password" name="password" required
+                     placeholder="Enter your password" autocomplete="current-password">
+              <button type="button" class="password-toggle" onclick="togglePassword('password')">👁</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg w-full">Sign In</button>
+        </form>
+
+        <p class="auth-switch">
+          Don't have an account? <a href="{{ url_for('auth.register') }}">Create one free →</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  function togglePassword(id) {
+    const input = document.getElementById(id);
+    input.type = input.type === 'password' ? 'text' : 'password';
+  }
+  </script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

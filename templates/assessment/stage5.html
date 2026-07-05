@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Stage {{ stage_num }}: {{ stage.title }} — Career Compass{% endblock %}
+
+{% block content %}
+<div class="assessment-wrapper">
+
+  <div class="stage-indicator-bar">
+    {% for i in range(1, stage_count + 1) %}
+    <div class="stage-dot-wrap">
+      <div class="stage-dot {% if i < stage_num %}completed{% elif i == stage_num %}active{% else %}upcoming{% endif %}">
+        {% if i < stage_num %}✓{% else %}{{ i }}{% endif %}
+      </div>
+      {% if i < stage_count %}<div class="stage-connector {% if i < stage_num %}done{% endif %}"></div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="assessment-header">
+    <div class="stage-badge">Stage {{ stage_num }} of {{ stage_count }}</div>
+    <h1>{{ stage.title }}</h1>
+    <p class="text-secondary">{{ stage.subtitle }}</p>
+  </div>
+
+  <form method="POST" id="assessmentForm" class="assessment-form" novalidate>
+    <div class="card">
+      <div class="card-body">
+
+        {% for q in stage.questions %}
+        <div class="goal-question">
+          <label class="form-label">{{ q.label }}</label>
+
+          {% if q.type == 'boolean' %}
+          <div class="bool-toggle">
+            <label class="toggle-btn {% if prefill.get(q.key) == True or prefill.get(q.key) == 'True' %}selected{% endif %}">
+              <input type="radio" name="{{ q.key }}" value="yes"
+                     {% if prefill.get(q.key) == True or prefill.get(q.key) == 'True' %}checked{% endif %}>
+              <span>✓ Yes</span>
+            </label>
+            <label class="toggle-btn {% if prefill.get(q.key) == False and q.key in prefill %}selected{% endif %}">
+              <input type="radio" name="{{ q.key }}" value="no"
+                     {% if prefill.get(q.key) == False %}checked{% endif %}>
+              <span>✗ No</span>
+            </label>
+          </div>
+
+          {% elif q.type == 'scale' %}
+          <div class="scale-group" data-field="{{ q.key }}">
+            <span class="scale-edge-label">{{ q.min_label }}</span>
+            {% for val in range(1, 6) %}
+            <label class="likert-option {% if prefill.get(q.key, 3) == val %}selected{% endif %}">
+              <input type="radio" name="{{ q.key }}" value="{{ val }}"
+                     {% if prefill.get(q.key, 3) == val %}checked{% endif %}>
+              <span class="likert-num">{{ val }}</span>
+            </label>
+            {% endfor %}
+            <span class="scale-edge-label right">{{ q.max_label }}</span>
+          </div>
+
+          {% elif q.type == 'select' %}
+          <select class="form-control" name="{{ q.key }}">
+            <option value="">Select...</option>
+            {% for opt in q.options %}
+            <option value="{{ opt }}" {% if prefill.get(q.key) == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+
+          {% elif q.type == 'multiselect' %}
+          <div class="multiselect-grid">
+            {% for opt in q.options %}
+            <label class="multiselect-chip {% if opt in prefill.get(q.key, []) %}selected{% endif %}">
+              <input type="checkbox" name="{{ q.key }}" value="{{ opt }}"
+                     {% if opt in prefill.get(q.key, []) %}checked{% endif %}>
+              {{ opt }}
+            </label>
+            {% endfor %}
+          </div>
+
+          {% endif %}
+        </div>
+        {% endfor %}
+
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('assessment.stage', stage_num=stage_num - 1) }}" class="btn btn-ghost">← Back</a>
+      <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+        🚀 Generate My Career Recommendations
+      </button>
+    </div>
+  </form>
+</div>
+
+<style>
+.goal-question { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+.goal-question:last-child { border-bottom: none; margin-bottom: 0; }
+.bool-toggle { display: flex; gap: 0.75rem; }
+.toggle-btn { cursor: pointer; padding: 0.6rem 1.5rem; border: 2px solid var(--border); border-radius: 8px;
+              font-weight: 600; color: var(--text-secondary); transition: all 0.15s; }
+.toggle-btn input { position: absolute; opacity: 0; }
+.toggle-btn:hover { border-color: var(--primary); color: var(--primary); }
+.toggle-btn.selected { border-color: var(--primary); background: rgba(99,102,241,0.15); color: var(--primary); }
+.scale-group { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
+.scale-edge-label { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+.likert-option { cursor: pointer; }
+.likert-option input { position: absolute; opacity: 0; pointer-events: none; }
+.likert-num { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center;
+              border: 2px solid var(--border); border-radius: 8px; font-weight: 700;
+              color: var(--text-secondary); transition: all 0.15s; cursor: pointer; }
+.likert-option:hover .likert-num { border-color: var(--primary); color: var(--primary); }
+.likert-option.selected .likert-num { background: var(--primary); border-color: var(--primary); color: white; }
+.multiselect-grid { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.5rem; }
+.multiselect-chip { cursor: pointer; padding: 0.5rem 1rem; border: 2px solid var(--border); border-radius: 20px;
+                    font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); transition: all 0.15s; }
+.multiselect-chip input { position: absolute; opacity: 0; }
+.multiselect-chip:hover { border-color: var(--accent); color: var(--accent); }
+.multiselect-chip.selected { border-color: var(--accent); background: rgba(6,182,212,0.15); color: var(--accent); }
+.form-actions { display: flex; justify-content: space-between; margin-top: 1.5rem; }
+</style>
+
+<script>
+// Boolean toggles
+document.querySelectorAll('.bool-toggle').forEach(group => {
+  group.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      group.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+  });
+});
+
+// Scale sliders
+document.querySelectorAll('.scale-group').forEach(scale => {
+  const options = scale.querySelectorAll('.likert-option');
+  options.forEach(opt => {
+    opt.addEventListener('click', () => {
+      options.forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      opt.querySelector('input').checked = true;
+    });
+  });
+});
+
+// Multiselect chips
+document.querySelectorAll('.multiselect-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    chip.classList.toggle('selected');
+    const cb = chip.querySelector('input');
+    cb.checked = !cb.checked;
+  });
+});
+</script>
+{% endblock %}

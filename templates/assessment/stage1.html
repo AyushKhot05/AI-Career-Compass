@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Stage {{ stage_num }}: {{ stage.title }} — Career Compass{% endblock %}
+
+{% block content %}
+<div class="assessment-wrapper">
+
+  <!-- Stage Progress Indicator -->
+  <div class="stage-indicator-bar">
+    {% for i in range(1, stage_count + 1) %}
+    <div class="stage-dot-wrap">
+      <div class="stage-dot {% if i < stage_num %}completed{% elif i == stage_num %}active{% else %}upcoming{% endif %}">
+        {% if i < stage_num %}✓{% else %}{{ i }}{% endif %}
+      </div>
+      {% if i < stage_count %}<div class="stage-connector {% if i < stage_num %}done{% endif %}"></div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Stage Header -->
+  <div class="assessment-header">
+    <div class="stage-badge">Stage {{ stage_num }} of {{ stage_count }}</div>
+    <h1>{{ stage.title }}</h1>
+    <p class="text-secondary">{{ stage.subtitle }}</p>
+  </div>
+
+  <form method="POST" id="assessmentForm" class="assessment-form" novalidate>
+
+    <!-- ===== STAGE 1: ACADEMIC PROFILE ===== -->
+    <div class="card">
+      <div class="card-body">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="education_level">Education Level <span class="required">*</span></label>
+            <select class="form-control" name="education_level" id="education_level" required>
+              <option value="">Select your current education</option>
+              {% for opt in ['High School', '12th Grade / Senior Secondary', 'Diploma', "Bachelor's Degree (Pursuing)", "Bachelor's Degree (Completed)", "Master's Degree (Pursuing)", "Master's Degree (Completed)", 'PhD (Pursuing)', 'PhD (Completed)'] %}
+              <option value="{{ opt }}" {% if prefill.get('education_level') == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="degree_field">Field / Branch of Study</label>
+            <input type="text" class="form-control" name="degree_field" id="degree_field"
+                   placeholder="e.g. Computer Science, Electronics, Commerce"
+                   value="{{ prefill.get('degree_field', '') }}">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="current_year">Current Year of Study</label>
+            <select class="form-control" name="current_year" id="current_year">
+              <option value="">Select year</option>
+              {% for yr in ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Final Year', 'Completed / Graduate'] %}
+              <option value="{{ yr }}" {% if prefill.get('current_year') == yr %}selected{% endif %}>{{ yr }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="gpa">GPA / Percentage (Optional)</label>
+            <input type="text" class="form-control" name="gpa" id="gpa"
+                   placeholder="e.g. 8.5 / 10 or 85%"
+                   value="{{ prefill.get('gpa', '') }}">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="existing_skills">Programming Languages / Technical Skills</label>
+          <input type="text" class="form-control" name="existing_skills" id="existing_skills"
+                 placeholder="e.g. Python, Java, HTML/CSS, SQL, Excel"
+                 value="{{ prefill.get('existing_skills', '') }}">
+          <span class="form-help">Comma-separated list of skills you currently have</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="certifications">Certifications Completed (Optional)</label>
+            <input type="text" class="form-control" name="certifications" id="certifications"
+                   placeholder="e.g. AWS Cloud Practitioner, Google Analytics"
+                   value="{{ prefill.get('certifications', '') }}">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="projects_count">Number of Projects Completed</label>
+            <select class="form-control" name="projects_count" id="projects_count">
+              {% for n in ['0', '1-2', '3-5', '6-10', '10+'] %}
+              <option value="{{ n }}" {% if prefill.get('projects_count') == n %}selected{% endif %}>{{ n }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <div class="action-hint">All fields marked <span class="required">*</span> are required</div>
+      <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+        Continue to Career Interests →
+      </button>
+    </div>
+
+  </form>
+</div>
+
+<style>
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+@media (max-width: 640px) { .form-row { grid-template-columns: 1fr; } }
+.required { color: var(--danger); margin-left: 2px; }
+.action-hint { color: var(--text-muted); font-size: 0.85rem; }
+.form-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; }
+</style>
+{% endblock %}

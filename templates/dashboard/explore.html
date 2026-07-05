@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Explore Careers — Career Compass{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>🔍 Explore Careers</h1>
+    <p class="text-secondary">Browse all 25+ career paths in our database</p>
+  </div>
+</div>
+
+<!-- Search & Filter -->
+<div class="explore-controls">
+  <form method="GET" class="search-form">
+    <input type="text" name="q" class="form-control search-input" placeholder="Search careers..." value="{{ search }}">
+    <button type="submit" class="btn btn-primary">Search</button>
+  </form>
+  <div class="category-filters">
+    <a href="{{ url_for('dashboard.explore_careers') }}" class="filter-chip {% if not selected_category %}active{% endif %}">All</a>
+    {% for cat in categories %}
+    <a href="{{ url_for('dashboard.explore_careers', category=cat) }}" class="filter-chip {% if selected_category == cat %}active{% endif %}">{{ cat }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Career Grid -->
+<div class="careers-explore-grid">
+  {% for c in careers %}
+  <div class="career-explore-card">
+    <div class="career-explore-header">
+      <div>
+        <h3 class="career-explore-title">{{ c.title }}</h3>
+        <span class="badge badge-info">{{ c.category }}</span>
+      </div>
+      <button class="btn btn-ghost btn-sm save-btn" data-career-id="{{ c.id }}" title="Save career">🔖</button>
+    </div>
+    <p class="career-explore-desc text-secondary">{{ c.description[:120] if c.description else '' }}...</p>
+    <div class="career-explore-stats">
+      <span>💰 ₹{{ '{:.1f}'.format(c.avg_salary_inr / 100000) }}L</span>
+      <span class="badge badge-{{ 'success' if c.growth_rate == 'Very High' else ('info' if c.growth_rate == 'High' else 'warning') }}">{{ c.growth_rate }}</span>
+      <span class="text-muted">{{ c.difficulty }}</span>
+    </div>
+  </div>
+  {% else %}
+  <p class="text-muted">No careers found.</p>
+  {% endfor %}
+</div>
+
+<style>
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
+.explore-controls { margin-bottom: 1.5rem; }
+.search-form { display: flex; gap: 0.75rem; margin-bottom: 1rem; }
+.search-input { flex: 1; max-width: 400px; }
+.category-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.filter-chip { padding: 0.4rem 1rem; border: 2px solid var(--border); border-radius: 20px; font-size: 0.85rem; font-weight: 500;
+               color: var(--text-secondary); text-decoration: none; transition: all 0.15s; }
+.filter-chip:hover, .filter-chip.active { border-color: var(--primary); color: var(--primary); background: rgba(99,102,241,0.1); }
+.careers-explore-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.career-explore-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; transition: border-color 0.2s; }
+.career-explore-card:hover { border-color: var(--primary); }
+.career-explore-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; }
+.career-explore-title { margin: 0 0 0.4rem; font-size: 1rem; font-weight: 700; }
+.career-explore-desc { font-size: 0.85rem; margin-bottom: 0.75rem; line-height: 1.5; }
+.career-explore-stats { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; font-size: 0.85rem; }
+</style>
+
+<script>
+document.querySelectorAll('.save-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const id = btn.dataset.careerId;
+    const resp = await fetch(`/careers/save/${id}`, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const data = await resp.json();
+    btn.textContent = data.status === 'saved' ? '🔖' : '📌';
+  });
+});
+</script>
+{% endblock %}

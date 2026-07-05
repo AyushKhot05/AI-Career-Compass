@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Stage {{ stage_num }}: {{ stage.title }} — Career Compass{% endblock %}
+
+{% block content %}
+<div class="assessment-wrapper">
+
+  <div class="stage-indicator-bar">
+    {% for i in range(1, stage_count + 1) %}
+    <div class="stage-dot-wrap">
+      <div class="stage-dot {% if i < stage_num %}completed{% elif i == stage_num %}active{% else %}upcoming{% endif %}">
+        {% if i < stage_num %}✓{% else %}{{ i }}{% endif %}
+      </div>
+      {% if i < stage_count %}<div class="stage-connector {% if i < stage_num %}done{% endif %}"></div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="assessment-header">
+    <div class="stage-badge">Stage {{ stage_num }} of {{ stage_count }}</div>
+    <h1>{{ stage.title }}</h1>
+    <p class="text-secondary">{{ stage.subtitle }}</p>
+  </div>
+
+  <form method="POST" id="assessmentForm" class="assessment-form" novalidate>
+    <div class="card">
+      <div class="card-body">
+        <div class="level-legend">
+          {% for level in stage.levels %}
+          <div class="level-legend-item">
+            <span class="level-chip level-{{ level.value }}">{{ level.label }}</span>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="skills-grid">
+          {% for skill in stage.skills %}
+          {% set current_val = prefill.get(skill.key, 0) %}
+          <div class="skill-row">
+            <div class="skill-name">{{ skill.label }}</div>
+            <div class="skill-levels" data-field="{{ skill.key }}">
+              {% for level in stage.levels %}
+              <label class="level-btn {% if current_val == level.value %}active level-active-{{ level.value }}{% endif %}">
+                <input type="radio" name="{{ skill.key }}" value="{{ level.value }}"
+                       {% if current_val == level.value %}checked{% endif %}>
+                <span class="level-text">{{ level.label }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('assessment.stage', stage_num=stage_num - 1) }}" class="btn btn-ghost">← Back</a>
+      <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+        Continue to Career Goals →
+      </button>
+    </div>
+  </form>
+</div>
+
+<style>
+.level-legend { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.level-chip { padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+.level-chip.level-0 { background: rgba(100,116,139,0.2); color: var(--text-muted); border: 1px solid var(--border); }
+.level-chip.level-1 { background: rgba(6,182,212,0.15); color: var(--accent); border: 1px solid rgba(6,182,212,0.3); }
+.level-chip.level-2 { background: rgba(99,102,241,0.15); color: var(--primary); border: 1px solid rgba(99,102,241,0.3); }
+.level-chip.level-3 { background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid rgba(16,185,129,0.3); }
+.skills-grid { display: flex; flex-direction: column; gap: 0.75rem; }
+.skill-row { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid var(--border); gap: 1rem; }
+.skill-row:last-child { border-bottom: none; }
+.skill-name { font-weight: 500; color: var(--text-primary); flex: 1; }
+.skill-levels { display: flex; gap: 0.4rem; flex-shrink: 0; flex-wrap: wrap; }
+.level-btn { cursor: pointer; }
+.level-btn input { position: absolute; opacity: 0; pointer-events: none; }
+.level-text { display: inline-block; padding: 0.35rem 0.75rem; border: 2px solid var(--border);
+              border-radius: 6px; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);
+              transition: all 0.15s; white-space: nowrap; }
+.level-btn:hover .level-text { border-color: var(--primary); color: var(--primary); }
+.level-btn.active.level-active-0 .level-text { background: rgba(100,116,139,0.3); border-color: var(--text-muted); color: var(--text-secondary); }
+.level-btn.active.level-active-1 .level-text { background: rgba(6,182,212,0.2); border-color: var(--accent); color: var(--accent); }
+.level-btn.active.level-active-2 .level-text { background: rgba(99,102,241,0.2); border-color: var(--primary); color: var(--primary); }
+.level-btn.active.level-active-3 .level-text { background: rgba(16,185,129,0.2); border-color: var(--success); color: var(--success); }
+.form-actions { display: flex; justify-content: space-between; margin-top: 1.5rem; }
+@media (max-width: 640px) { .skill-row { flex-direction: column; align-items: flex-start; } }
+</style>
+
+<script>
+document.querySelectorAll('.skill-levels').forEach(group => {
+  const btns = group.querySelectorAll('.level-btn');
+  btns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      btns.forEach((b, i) => {
+        b.classList.remove('active', `level-active-${i}`);
+      });
+      btn.classList.add('active', `level-active-${idx}`);
+      btn.querySelector('input').checked = true;
+    });
+  });
+});
+</script>
+{% endblock %}

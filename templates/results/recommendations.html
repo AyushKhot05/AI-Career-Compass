@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block title %}Your Career Recommendations — Career Compass{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>🎯 Your Career Recommendations</h1>
+    <p class="text-secondary">Based on your interests, skills, work style, and goals — here are your best-fit career paths.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('results.pdf_report', assessment_id=assessment_id) }}" class="btn btn-secondary btn-sm">Export PDF</a>
+    <a href="{{ url_for('assessment.start') }}" class="btn btn-ghost btn-sm">Retake Assessment</a>
+  </div>
+</div>
+
+<!-- Top Match Banner -->
+{% if results %}
+{% set top = results[0] %}
+<div class="top-match-banner">
+  <div class="top-match-left">
+    <div class="rank-label">#1 Best Match</div>
+    <h2 class="top-match-title">{{ top.title }}</h2>
+    <p class="top-match-category">{{ top.category }}</p>
+    <p class="top-match-desc">{{ top.description }}</p>
+    <div class="top-match-tags">
+      {% for tag in (top.personality_tags or [])[:4] %}
+      <span class="badge badge-purple">{{ tag }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="top-match-score">
+    <div class="score-ring-lg" data-score="{{ top.compatibility_score }}">
+      <svg viewBox="0 0 120 120" class="score-svg">
+        <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(99,102,241,0.15)" stroke-width="10"/>
+        <circle cx="60" cy="60" r="52" fill="none" stroke="url(#scoreGrad)" stroke-width="10"
+                stroke-dasharray="326.7" stroke-dashoffset="{{ 326.7 - (326.7 * top.compatibility_score / 100) }}"
+                stroke-linecap="round" transform="rotate(-90 60 60)"/>
+        <defs>
+          <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#6366f1"/>
+            <stop offset="100%" stop-color="#06b6d4"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="score-text">
+        <span class="score-num">{{ top.compatibility_score|int }}%</span>
+        <span class="score-lbl">match</span>
+      </div>
+    </div>
+    <div class="confidence-badge badge badge-{{ 'success' if top.confidence == 'High' else 'warning' }}">
+      {{ top.confidence }} Confidence
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Interest Radar Chart -->
+<div class="chart-section">
+  <div class="card chart-card">
+    <div class="card-header"><h3>Your Interest Profile</h3></div>
+    <div class="card-body chart-body">
+      <canvas id="interestRadar" width="350" height="350"></canvas>
+    </div>
+  </div>
+
+  <div class="card chart-card">
+    <div class="card-header"><h3>Skill Snapshot</h3></div>
+    <div class="card-body chart-body">
+      <canvas id="skillsBar" width="350" height="350"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- All Recommendations -->
+<h2 style="margin: 2rem 0 1rem;">All Recommendations</h2>
+<div class="rec-list">
+  {% for r in results %}
+  <div class="rec-card">
+    <div class="rec-rank">#{{ r.rank }}</div>
+    <div class="rec-main">
+      <div class="rec-info">
+        <div class="rec-title-row">
+          <h3 class="rec-title">{{ r.title }}</h3>
+          <span class="badge badge-info">{{ r.category }}</span>
+          <span class="badge badge-{{ 'success' if r.growth_rate == 'Very High' else ('info' if r.growth_rate == 'High' else 'warning') }}">
+            {{ r.growth_rate }} Growth
+          </span>
+        </div>
+        <div class="rec-salary">
+          💰 ₹{{ '{:,.0f}'.format(r.avg_salary_inr / 100000) }}L – ${{ '{:,.0f}'.format(r.avg_salary_usd / 1000) }}K/yr
+          &nbsp;|&nbsp; Difficulty: <strong>{{ r.difficulty }}</strong>
+        </div>
+        <div class="rec-strengths">
+          <span class="section-label">Why it fits:</span>
+          {% for s in (r.strengths or [])[:3] %}
+          <span class="strength-pill">✓ {{ s }}</span>
+          {% endfor %}
+        </div>
+        <div class="key-skills-row">
+          {% for skill in (r.key_skills or [])[:5] %}
+          <span class="skill-tag">{{ skill }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="rec-score-col">
+        <div class="compat-score-num">{{ r.compatibility_score|int }}%</div>
+        <div class="compat-bar-wrap">
+          <div class="compat-bar-fill" style="width:{{ r.compatibility_score|int }}%"></div>
+        </div>
+        <div class="confidence-label text-muted">{{ r.confidence }} confidence</div>
+        <a href="{{ url_for('results.career_detail', assessment_id=assessment_id, rank=r.rank) }}"
+           class="btn btn-primary btn-sm mt-2">View Detail →</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<style>
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; gap: 1rem; }
+.header-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.top-match-banner { background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(6,182,212,0.1));
+  border: 1px solid rgba(99,102,241,0.3); border-radius: 16px; padding: 2rem;
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; gap: 2rem; }
+.rank-label { font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem; }
+.top-match-title { font-size: 2rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.3rem; }
+.top-match-category { color: var(--accent); font-weight: 600; margin: 0 0 0.75rem; }
+.top-match-desc { color: var(--text-secondary); max-width: 480px; line-height: 1.6; margin-bottom: 1rem; }
+.top-match-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.top-match-score { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; flex-shrink: 0; }
+.score-ring-lg { position: relative; width: 140px; height: 140px; }
+.score-svg { width: 100%; height: 100%; }
+.score-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.score-num { font-size: 2rem; font-weight: 800; color: var(--text-primary); line-height: 1; }
+.score-lbl { font-size: 0.75rem; color: var(--text-muted); }
+.chart-section { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+.chart-card { }
+.chart-body { display: flex; justify-content: center; align-items: center; padding: 1rem; }
+.rec-list { display: flex; flex-direction: column; gap: 1rem; }
+.rec-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; display: flex; gap: 1.5rem; transition: border-color 0.2s; }
+.rec-card:hover { border-color: var(--primary); }
+.rec-rank { font-size: 2rem; font-weight: 900; color: var(--primary); opacity: 0.5; min-width: 3rem; }
+.rec-main { flex: 1; display: flex; gap: 1.5rem; }
+.rec-info { flex: 1; }
+.rec-title-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.rec-title { margin: 0; font-size: 1.2rem; font-weight: 700; }
+.rec-salary { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem; }
+.rec-strengths { margin-bottom: 0.75rem; }
+.section-label { font-size: 0.8rem; color: var(--text-muted); margin-right: 0.5rem; }
+.strength-pill { display: inline-block; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); color: var(--success); font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 4px; margin-right: 0.4rem; margin-bottom: 0.3rem; }
+.key-skills-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.skill-tag { background: var(--surface-elevated); border: 1px solid var(--border); color: var(--text-secondary); font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 4px; }
+.rec-score-col { display: flex; flex-direction: column; align-items: center; min-width: 120px; }
+.compat-score-num { font-size: 2rem; font-weight: 800; color: var(--primary); }
+.compat-bar-wrap { width: 100%; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin: 0.3rem 0; }
+.compat-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 3px; }
+.confidence-label { font-size: 0.78rem; }
+.mt-2 { margin-top: 0.75rem; }
+@media (max-width: 768px) {
+  .page-header { flex-direction: column; }
+  .top-match-banner { flex-direction: column; }
+  .chart-section { grid-template-columns: 1fr; }
+  .rec-main { flex-direction: column; }
+}
+</style>
+
+<script>
+const interestLabels = {{ interests.keys()|list|tojson }};
+const interestData = {{ interests.values()|list|tojson }};
+const skillLabels = {{ skills.keys()|list|tojson }};
+const skillData = {{ skills.values()|list|tojson }};
+
+// Radar chart - interests
+if (document.getElementById('interestRadar')) {
+  new Chart(document.getElementById('interestRadar'), {
+    type: 'radar',
+    data: {
+      labels: interestLabels.map(l => l.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())),
+      datasets: [{
+        label: 'Your Interests',
+        data: interestData,
+        backgroundColor: 'rgba(99,102,241,0.2)',
+        borderColor: 'rgba(99,102,241,0.8)',
+        pointBackgroundColor: '#6366f1',
+        pointRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: { r: { min: 0, max: 5, ticks: { color: '#64748b', stepSize: 1 }, grid: { color: '#334155' }, pointLabels: { color: '#94a3b8', font: { size: 11 } } } },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+// Bar chart - skills
+if (document.getElementById('skillsBar') && skillLabels.length > 0) {
+  const topSkillLabels = skillLabels.slice(0, 12);
+  const topSkillData = skillData.slice(0, 12);
+  new Chart(document.getElementById('skillsBar'), {
+    type: 'bar',
+    data: {
+      labels: topSkillLabels.map(l => l.replace(/_/g, ' ')),
+      datasets: [{
+        label: 'Skill Level',
+        data: topSkillData,
+        backgroundColor: 'rgba(6,182,212,0.6)',
+        borderColor: '#06b6d4',
+        borderWidth: 1,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      scales: {
+        x: { min: 0, max: 3, ticks: { color: '#64748b', callback: v => ['None','Beginner','Intermediate','Advanced'][v] || v }, grid: { color: '#334155' } },
+        y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+</script>
+{% endblock %}
